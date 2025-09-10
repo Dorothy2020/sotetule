@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Group Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="sidebar">
+        <button onclick="showSection('view')">Group Info</button>
+        <button onclick="showSection('edit')">Edit Group Info</button>
+        <button onclick="showSection('farmers')">Manage Farmers</button>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <div class="main-content">
+        <div id="viewSection" class="section"></div>
+        <div id="editSection" class="section hidden">
+            <h3>Edit Group Info</h3>
+            <form id="editGroupForm">
+                <label>Product</label>
+                <input type="text" id="editProduct"><br>
+                <label>Email</label>
+                <input type="email" id="editEmail"><br>
+                <label>Phone</label>
+                <input type="tel" id="editPhone"><br>
+                <label>Location</label>
+                <input type="text" id="editLocation"><br>
+                <button type="submit">Save Changes</button>
+                <div id="editMessage"></div>
+            </form>
+        </div>
+        <div id="farmersSection" class="section hidden">
+            <h3>Manage Farmers</h3>
+            <ul id="farmerList"></ul>
+            <h4>Add New Farmer</h4>
+            <form id="addFarmerForm">
+                <input type="text" id="newFarmerName" placeholder="Farmer Name" required />
+                <button type="submit">Add Farmer</button>
+                <div id="addFarmerMessage"></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+        alert("Not logged in.");
+        window.location.href = "auth.html";
+    }
+
+    const headers = { "Authorization": `Bearer ${token}` };
+
+    function showSection(section) {
+        document.querySelectorAll(".section").forEach(sec => sec.classList.add("hidden"));
+        document.getElementById(section + "Section").classList.remove("hidden");
+    }
+
+    function loadGroupInfo() {
+        fetch("/api/groups/me", { headers })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("viewSection").innerHTML = `
+                <h3>Group Dashboard</h3>
+                <p><strong>Group Name:</strong> ${data.groupName}</p>
+                <p><strong>Product:</strong> ${data.product}</p>
+                <p><strong>Email:</strong> ${data.email || 'N/A'}</p>
+                <p><strong>Phone:</strong> ${data.phone || 'N/A'}</p>
+                <p><strong>Location:</strong> ${data.location}</p>
+            `;
+
+
+                document.getElementById("editProduct").value = data.product || '';
+                document.getElementById("editEmail").value = data.email || '';
+                document.getElementById("editPhone").value = data.phone || '';
+                document.getElementById("editLocation").value = data.location || '';
+
+
+                const farmerList = document.getElementById("farmerList");
+                farmerList.innerHTML = '';
+                data.farmers.forEach(f => {
+                    const li = document.createElement("li");
+                    li.innerHTML = `${f.name} <button onclick="deleteFarmer(${f.id})">Delete</button>`;
+                    farmerList.appendChild(li);
+                });
+            });
+    }
+
+
+    document.getElementById("editGroupForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const updatedGroup = {
+            product: document.getElementById("editProduct").value,
+            email: document.getElementById("editEmail").value,
+            phone: document.getElementById("editPhone").value,
+            location: document.getElementById("editLocation").value
+        };
+
+        fetch("/api/groups", {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify(updatedGroup)
+        })
+            .then(res => {
+                if (!res.ok) throw new Error("Update failed");
+                return res.text();
+            })
+            .then(msg => {
+                document.getElementById("editMessage").innerText = msg;
+                document.getElementById("editMessage").style.color = "green";
+                loadGroupInfo(); // refresh data
+            })
+            .catch(err => {
+                document.getElementById("editMessage").innerText = err.message;
+                document.getElementById("editMessage").style.color = "red";
+            });
+    });
+
+
+    function deleteFarmer(id) {
+        if (!confirm("Are you sure you want to delete this farmer?")) return;
+        fetch(`/api/farmers/${id}`, {
+            method: "DELETE",
+            headers
+        })
+            .then(res => {
+                if (!res.ok) throw new Error("Delete failed");
+                return res.text();
+            })
+            .then(() => loadGroupInfo());
+    }
+
+
+    function logout() {
+        sessionStorage.removeItem("token");
+        window.location.href = "auth.html";
+    }
+
+
+    window.onload = () => {
+        showSection('view');
+        loadGroupInfo();
+    };
+
+    document.getElementById("addFarmerForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const name = document.getElementById("newFarmerName").value.trim();
+        if (!name) return;
+
+        fetch("/api/groups/me", { headers })
+            .then(res => res.json())
+            .then(group => {
+                const newFarmer = {
+                    name: name,
+                    group: { id: group.id }
+                };
+
+                return fetch("/api/farmers", {
+                    method: "POST",
+                    headers: {
+                        ...headers,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(newFarmer)
+                });
+            })
+            .then(res => {
+                if (!res.ok) throw new Error("Failed to add farmer.");
+                return res.json();
+            })
+            .then(() => {
+                document.getElementById("newFarmerName").value = "";
+                document.getElementById("addFarmerMessage").innerText = "Farmer added successfully!";
+                document.getElementById("addFarmerMessage").style.color = "green";
+                setTimeout(() => loadGroupInfo(), 200);
+
+            })
+            .catch(err => {
+                document.getElementById("addFarmerMessage").innerText = err.message;
+                document.getElementById("addFarmerMessage").style.color = "red";
+            });
+    });
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Farmer Group Auth</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="container">
+
+    <div class="nav-tabs">
+        <a href="#" id="loginTab" class="active-tab">Login</a>
+        <a href="#" id="signupTab">Sign Up</a>
+    </div>
+
+    <form id="loginForm" class="tab-form">
+        <h2>Group Login</h2>
+        <label>Group Name</label>
+        <input type="text" id="loginGroup" required>
+        <label>Password</label>
+        <input type="password" id="loginPassword" required>
+        <button type="submit">Login</button>
+        <div id="loginMessage"></div>
+    </form>
+
+    <form id="signupForm" class="tab-form hidden">
+        <h2>Register Group</h2>
+        <label>Group Name</label>
+        <input type="text" id="groupName" required>
+        <label>Product</label>
+        <input type="text" id="product" required>
+        <label>Email (optional)</label>
+        <input type="email" id="email">
+        <label>Phone (optional)</label>
+        <input type="tel" id="phone">
+        <label>Location</label>
+        <input type="text" id="location" required>
+        <label>Password</label>
+        <input type="password" id="password" required>
+        <h3>Farmer Names</h3>
+        <div id="farmerNamesContainer">
+            <input type="text" name="farmerName" placeholder="Farmer Name" required>
+        </div>
+        <button type="button" onclick="addFarmerName()">Add Farmer</button>
+        <button type="submit">Submit Group</button>
+        <div id="signupMessage"></div>
+    </form>
+
+</div>
+<script src="auth.js"></script>
+</body>
+</html>
+
+
